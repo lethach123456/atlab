@@ -67,3 +67,36 @@ export function sortDentalOrders<T extends DentalOrder>(
 ): T[] {
   return [...orders].sort((a, b) => compareDentalOrders(a, b, field, direction));
 }
+
+
+function invoiceOrderDateValue(dateStr: string): number {
+  const parts = String(dateStr || '').trim().split(/[\/-]/);
+  if (parts.length < 3) return Number.POSITIVE_INFINITY;
+  const day = Number(parts[0]);
+  const month = Number(parts[1]);
+  const year = Number(parts[2]);
+  if (!Number.isInteger(day) || !Number.isInteger(month) || !Number.isInteger(year)) return Number.POSITIVE_INFINITY;
+  if (year < 1000 || month < 1 || month > 12 || day < 1 || day > 31) return Number.POSITIVE_INFINITY;
+  return year * 10000 + month * 100 + day;
+}
+
+function compareNumericText(a: string, b: string): number {
+  return String(a || '').localeCompare(String(b || ''), 'en', { numeric: true });
+}
+
+/**
+ * Invoice / bảng kê row order: ngày đơn ascending, then mã BH (numeric-aware),
+ * then createdAt, then id. Empty or invalid dates go last.
+ */
+export function sortOrdersForInvoicePdf<T extends DentalOrder>(orders: readonly T[]): T[] {
+  return [...orders].sort((a, b) => {
+    const dateA = invoiceOrderDateValue(a.orderDate);
+    const dateB = invoiceOrderDateValue(b.orderDate);
+    if (dateA !== dateB) return dateA < dateB ? -1 : 1;
+    const byCode = compareNumericText(a.warrantyCode, b.warrantyCode);
+    if (byCode !== 0) return byCode;
+    const byCreated = (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0);
+    if (byCreated !== 0) return byCreated;
+    return compareIds(a.id, b.id);
+  });
+}

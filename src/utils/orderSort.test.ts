@@ -6,6 +6,7 @@ import {
   DEFAULT_ORDER_SORT_DIRECTION,
   DEFAULT_ORDER_SORT_FIELD,
   sortDentalOrders,
+  sortOrdersForInvoicePdf,
 } from './orderSort';
 
 const order = (overrides: Partial<DentalOrder> & { id: string }): DentalOrder => ({
@@ -70,4 +71,20 @@ test('orderDate, amount, teeth, and Vietnamese name fields match the Orders scre
   assert.deepEqual(sortDentalOrders([a, b], 'clinicName', 'asc').map((row) => row.id), ['2', '1']);
   assert.deepEqual(sortDentalOrders([a, b], 'warrantyCode', 'asc').map((row) => row.id), ['2', '1']);
   assert.deepEqual(sortDentalOrders([a, b], 'id', 'asc').map((row) => row.id), ['1', '2']);
+});
+
+test('invoice PDF rows sort by orderDate asc, then warrantyCode, then createdAt, then id', () => {
+  const late = order({ id: 'z', orderDate: '05/11/2026', warrantyCode: 'UC11510', createdAt: 1 });
+  const earlyB = order({ id: 'b', orderDate: '01/11/2026', warrantyCode: 'UC11506', createdAt: 5 });
+  const earlyA = order({ id: 'a', orderDate: '01/11/2026', warrantyCode: 'UC11503', createdAt: 9 });
+  const midDash = order({ id: 'd', orderDate: '03/11/2026', warrantyCode: 'T11-052', createdAt: 2 });
+  const midDashFirst = order({ id: 'c', orderDate: '03/11/2026', warrantyCode: 'T11-051', createdAt: 8 });
+  const sameCodeNewer = order({ id: 'e2', orderDate: '02/11/2026', warrantyCode: 'NS1', createdAt: 20 });
+  const sameCodeOlder = order({ id: 'e1', orderDate: '02/11/2026', warrantyCode: 'NS1', createdAt: 3 });
+  const missing = order({ id: 'missing', orderDate: '', warrantyCode: 'ZZ', createdAt: 1 });
+  const invalid = order({ id: 'bad', orderDate: 'không rõ', warrantyCode: 'AA', createdAt: 1 });
+  const input = [late, earlyB, missing, midDash, sameCodeNewer, invalid, earlyA, midDashFirst, sameCodeOlder];
+  const sorted = sortOrdersForInvoicePdf(input);
+  assert.deepEqual(sorted.map((row) => row.id), ['a', 'b', 'e1', 'e2', 'c', 'd', 'z', 'bad', 'missing']);
+  assert.deepEqual(input.map((row) => row.id), ['z', 'b', 'missing', 'd', 'e2', 'bad', 'a', 'c', 'e1']);
 });

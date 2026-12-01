@@ -38,7 +38,7 @@ import {
   materialConfigsFromClinicRows,
 } from './utils/financeUtils';
 import { calculateDebtRows, normalizeClinicName, DEBT_START_MONTH, debtMonthValue } from './utils/debtLedger';
-import { sortDentalOrders } from './utils/orderSort';
+import { sortOrdersForInvoicePdf } from './utils/orderSort';
 import { collectMonthYears } from './utils/calendarMonth';
 import { buildClinicPartnerIndex, createClinicNameResolver, getClinicOptions, prepareClinicPartnerChange } from './utils/clinicPartners';
 import { Header, NavTab } from './components/Header';
@@ -941,12 +941,9 @@ function Workspace({ profile }: { profile: UserProfile }) {
   const handleOpenInvoicePdf = (
     targetOrders: DentalOrder[],
     clinicName: string,
-    monthYear: string,
-    options?: { preserveVisibleOrder?: boolean }
+    monthYear: string
   ) => {
-    const invoiceOrders = options?.preserveVisibleOrder
-      ? [...targetOrders]
-      : sortDentalOrders(targetOrders);
+    const invoiceOrders = sortOrdersForInvoicePdf(targetOrders);
     const effectiveMonth = monthYear && monthYear !== 'ALL' ? monthYear : '';
     const matchClinic = (name: string) =>
       !clinicName || normalizeClinicName(name) === normalizeClinicName(clinicName);
@@ -1145,7 +1142,7 @@ function Workspace({ profile }: { profile: UserProfile }) {
                 onNewOrder={() => handleOpenNewOrder()}
                 onQuickAdd={handleQuickAddOrder}
                 onExportInvoicePdf={(ords, clinic, month) =>
-                  handleOpenInvoicePdf(ords, clinic, month, { preserveVisibleOrder: true })
+                  handleOpenInvoicePdf(ords, clinic, month)
                 }
               />
             )}
