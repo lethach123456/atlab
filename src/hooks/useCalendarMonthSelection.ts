@@ -1,67 +1,75 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  collectMonthYears,
-  getCurrentMonthYear,
-  millisecondsUntilNextSaigonMonth,
-} from '../utils/calendarMonth';
+import { collectMonthYears, isMonthYear } from '../utils/calendarMonth';
+import { mapPickerValueToSharedPeriod } from '../utils/selectedPeriod';
+import { useSelectedPeriod } from './SelectedPeriodProvider';
 
 /**
- * Default period is the current Asia/Saigon month. The picker always lists that
- * month, even with no data. If the user has not chosen a month themselves, the
- * selection rolls forward at the Saigon month boundary (and on focus / tab visible).
+ * Screen-level month picker bound to the shared kỳ in SelectedPeriodProvider.
+ *
+ * The shared period is always a concrete MM/YYYY (see selectedPeriod.ts).
+ * "Tất cả các tháng" is a local view on this screen only: it does not overwrite
+ * the shared kỳ, and it is cleared when a concrete month is chosen here or the
+ * shared kỳ changes (another screen or tab).
+ *
+ * `initialMonth`:
+ * - `ALL` opens this screen on the local all-months view without changing the kỳ.
+ * - A valid `MM/YYYY` writes that month to the shared kỳ (used for navigation).
  */
 export function useCalendarMonthSelection(
   sourceMonths: readonly (string | undefined | null)[],
   options?: { initialMonth?: string },
 ) {
+  const { monthYear, setSelectedPeriod, currentMonth } = useSelectedPeriod();
   const initialMonth = options?.initialMonth;
-  const hasExplicitInitial = Boolean(initialMonth && initialMonth !== '');
-  const pickedRef = useRef(hasExplicitInitial);
-  const [selectedMonth, setSelected] = useState<string>(
-    () => (hasExplicitInitial ? initialMonth as string : getCurrentMonthYear()),
-  );
+  const [viewAll, setViewAll] = useState(() => initialMonth === 'ALL');
+  const previousInitial = useRef(initialMonth);
+  const previousShared = useRef(monthYear);
+
+  useEffect(() => {
+    if (initialMonth === previousInitial.current) return;
+    previousInitial.current = initialMonth;
+    if (initialMonth === 'ALL') {
+      setViewAll(true);
+      return;
+    }
+    if (isMonthYear(initialMonth)) {
+      setViewAll(false);
+      setSelectedPeriod(initialMonth);
+    }
+  }, [initialMonth, setSelectedPeriod]);
+
+  useEffect(() => {
+    if (previousShared.current !== monthYear) {
+      previousShared.current = monthYear;
+      setViewAll(false);
+    }
+  }, [monthYear]);
+
+  // A concrete initialMonth on first mount (navigation) should update the shared kỳ.
+  const appliedInitialRef = useRef(false);
+  useEffect(() => {
+    if (appliedInitialRef.current) return;
+    appliedInitialRef.current = true;
+    if (isMonthYear(initialMonth)) {
+      setViewAll(false);
+      setSelectedPeriod(initialMonth);
+    }
+  }, [initialMonth, setSelectedPeriod]);
+
+  const selectedMonth = viewAll ? 'ALL' : monthYear;
 
   const setSelectedMonth = useCallback((month: string) => {
-    pickedRef.current = true;
-    setSelected(month);
-  }, []);
-
-  const previousInitial = useRef(initialMonth);
-  useEffect(() => {
-    if (initialMonth && initialMonth !== previousInitial.current) {
-      pickedRef.current = true;
-      setSelected(initialMonth);
+    const mapped = mapPickerValueToSharedPeriod(month);
+    if (mapped.viewAll) {
+      setViewAll(true);
+      return;
     }
-    previousInitial.current = initialMonth;
-  }, [initialMonth]);
+    if (mapped.monthYear) {
+      setViewAll(false);
+      setSelectedPeriod(mapped.monthYear);
+    }
+  }, [setSelectedPeriod]);
 
-  useEffect(() => {
-    const sync = () => {
-      if (pickedRef.current) return;
-      const current = getCurrentMonthYear();
-      setSelected((previous) => (previous === current ? previous : current));
-    };
-    const onVisible = () => {
-      if (document.visibilityState === 'visible') sync();
-    };
-    window.addEventListener('focus', sync);
-    document.addEventListener('visibilitychange', onVisible);
-    let timeoutId = 0;
-    const schedule = () => {
-      timeoutId = window.setTimeout(() => {
-        sync();
-        schedule();
-      }, Math.min(millisecondsUntilNextSaigonMonth(), 60 * 60 * 1000));
-    };
-    schedule();
-    return () => {
-      window.removeEventListener('focus', sync);
-      document.removeEventListener('visibilitychange', onVisible);
-      window.clearTimeout(timeoutId);
-    };
-  }, []);
-
-  const currentMonth = getCurrentMonthYear();
   const months = useMemo(
     () => collectMonthYears(sourceMonths, selectedMonth === 'ALL' ? [] : [selectedMonth]),
     [sourceMonths, selectedMonth, currentMonth],

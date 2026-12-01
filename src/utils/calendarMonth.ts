@@ -54,7 +54,7 @@ export function millisecondsUntilNextSaigonMonth(now = new Date()): number {
   return Math.max(250, nextStartUtc - now.getTime() + 250);
 }
 
-function isMonthYear(value: string | undefined | null): value is string {
+export function isMonthYear(value: string | undefined | null): value is string {
   return Boolean(value && value !== 'ALL' && /^(0[1-9]|1[0-2])\/\d{4}$/.test(value));
 }
 

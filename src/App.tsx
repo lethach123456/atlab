@@ -40,6 +40,7 @@ import {
 import { calculateDebtRows, normalizeClinicName, DEBT_START_MONTH, debtMonthValue } from './utils/debtLedger';
 import { sortOrdersForInvoicePdf } from './utils/orderSort';
 import { collectMonthYears } from './utils/calendarMonth';
+import { SelectedPeriodProvider, useSelectedPeriod } from './hooks/SelectedPeriodProvider';
 import { buildClinicPartnerIndex, createClinicNameResolver, getClinicOptions, prepareClinicPartnerChange } from './utils/clinicPartners';
 import { Header, NavTab } from './components/Header';
 import { DashboardView } from './components/DashboardView';
@@ -84,7 +85,13 @@ import { NotificationProvider, useNotify } from './components/AppNotifications';
 export default function App() {
   return (
     <NotificationProvider>
-      <AuthGate>{(profile) => <Workspace key={profile.uid} profile={profile} />}</AuthGate>
+      <AuthGate>
+        {(profile) => (
+          <SelectedPeriodProvider>
+            <Workspace key={profile.uid} profile={profile} />
+          </SelectedPeriodProvider>
+        )}
+      </AuthGate>
     </NotificationProvider>
   );
 }
@@ -114,6 +121,7 @@ function loadNavigationSession(key: string, isAdmin: boolean): { activeTab: NavT
 
 function Workspace({ profile }: { profile: UserProfile }) {
   const { notify } = useNotify();
+  const { setSelectedPeriod } = useSelectedPeriod();
   const [orders, setOrders] = useState<DentalOrder[]>([]);
   const [materialPrices, setMaterialPrices] = useState<MaterialPriceConfig[]>([]);
   const [clinicMaterialPrices, setClinicMaterialPrices] = useState<ClinicMaterialPriceRow[]>([]);
@@ -224,11 +232,15 @@ function Workspace({ profile }: { profile: UserProfile }) {
     }
   }, [profile.role, settingsSubTab, activeTab]);
 
-  // Cross-view filters
-  const [revenueMonthFilter, setRevenueMonthFilter] = useState<string>('');
+  // Cross-view filters. The kỳ itself lives in SelectedPeriodProvider;
+  // revenueOpenAllMonths is a one-shot "Tất cả các tháng" view for Doanh thu.
   const [revenueClinicFilter, setRevenueClinicFilter] = useState<string>('');
-  const [deliveryMonthFilter, setDeliveryMonthFilter] = useState<string>('');
+  const [revenueOpenAllMonths, setRevenueOpenAllMonths] = useState(false);
   const [warrantyLookupCode, setWarrantyLookupCode] = useState<string>('');
+
+  useEffect(() => {
+    if (activeTab !== 'revenue' && revenueOpenAllMonths) setRevenueOpenAllMonths(false);
+  }, [activeTab, revenueOpenAllMonths]);
 
   // Modals state
   const [warrantyModalOrder, setWarrantyModalOrder] = useState<DentalOrder | null>(null);
@@ -1096,7 +1108,12 @@ function Workspace({ profile }: { profile: UserProfile }) {
                 deliveries={deliveries}
                 onNavigateToOrders={() => setActiveTab('orders')}
                 onNavigateToRevenue={(m, c) => {
-                  if (m !== undefined) setRevenueMonthFilter(m);
+                  if (m && m !== 'ALL') {
+                    setSelectedPeriod(m);
+                    setRevenueOpenAllMonths(false);
+                  } else if (m === 'ALL') {
+                    setRevenueOpenAllMonths(true);
+                  }
                   if (c !== undefined) setRevenueClinicFilter(c);
                   setActiveTab('revenue');
                 }}
@@ -1114,7 +1131,7 @@ function Workspace({ profile }: { profile: UserProfile }) {
               <RevenueView
                 orders={orders}
                 readOnly={isReadOnly}
-                initialMonth={revenueMonthFilter}
+                initialMonth={revenueOpenAllMonths ? 'ALL' : undefined}
                 initialClinic={revenueClinicFilter}
                 onUpdateOrder={handleUpdateOrderDirect}
                 onExportInvoicePdf={(ords, clinic, month) =>
@@ -1181,7 +1198,6 @@ function Workspace({ profile }: { profile: UserProfile }) {
                 partnerClinics={clinicOptions}
                 orders={orders}
                 availableMonths={availableMonths}
-                initialMonth={deliveryMonthFilter}
                 onAddDelivery={handleAddDelivery}
                 onUpdateDelivery={handleUpdateDelivery}
                 onDeleteDelivery={handleDeleteDelivery}
@@ -1199,7 +1215,7 @@ function Workspace({ profile }: { profile: UserProfile }) {
                 onUpdateExpense={handleUpdateProfitExpense}
                 onUpdateFixedExpense={handleUpdateProfitFixedExpense}
                 onOpenDelivery={(month) => {
-                  setDeliveryMonthFilter(month);
+                  if (month && month !== 'ALL') setSelectedPeriod(month);
                   setActiveTab('delivery');
                 }}
               />
@@ -1275,7 +1291,12 @@ function Workspace({ profile }: { profile: UserProfile }) {
                 onUpdateLabProfile={handleUpdateLabProfile}
                 onSelectClinicForRevenue={(clinicName, monthYear) => {
                   setRevenueClinicFilter(clinicName);
-                  setRevenueMonthFilter(monthYear || 'ALL');
+                  if (monthYear && monthYear !== 'ALL') {
+                    setSelectedPeriod(monthYear);
+                    setRevenueOpenAllMonths(false);
+                  } else {
+                    setRevenueOpenAllMonths(true);
+                  }
                   setActiveTab('revenue');
                 }}
                 onExportClinicInvoice={(clinicOrders, clinicName, monthYear) =>
@@ -1302,7 +1323,7 @@ function Workspace({ profile }: { profile: UserProfile }) {
         }
         onSelectClinicRevenue={(clinicName) => {
           setRevenueClinicFilter(clinicName);
-          setRevenueMonthFilter('ALL');
+          setRevenueOpenAllMonths(true);
           setActiveTab('revenue');
         }}
       />
