@@ -2,12 +2,10 @@
 
 import type { DentalOrder } from '../types/dental';
 import { extractMonthYear } from './financeUtils';
+import { formatSaigonDate } from './calendarMonth';
 
 export function todayOrderDate(now = new Date()): string {
-  const dd = String(now.getDate()).padStart(2, '0');
-  const mm = String(now.getMonth() + 1).padStart(2, '0');
-  const yyyy = now.getFullYear();
-  return `${dd}/${mm}/${yyyy}`;
+  return formatSaigonDate(now);
 }
 
 /**

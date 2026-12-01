@@ -1,10 +1,11 @@
 import { MonthFilter } from './MonthFilter';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CashflowTransaction } from '../types/dental';
-import { formatVND, extractMonthYear, sortMonthYearsDesc } from '../utils/financeUtils';
+import { formatVND, extractMonthYear } from '../utils/financeUtils';
 import { formatSaveError, formSnapshot, reuseOrCreateStableId } from '../utils/reliableSave';
 import { useNotify } from './AppNotifications';
 import { PAYROLL_EXPENSE_CATEGORY, DELIVERY_EXPENSE_CATEGORY, PROFIT_EXPENSE_CATEGORIES } from '../utils/profit';
+import { useCalendarMonthSelection } from '../hooks/useCalendarMonthSelection';
 import { DateTextInput } from './DateTextInput';
 import {
   ArrowUpRight,
@@ -63,13 +64,14 @@ export const CashflowView: React.FC<CashflowViewProps> = ({
   onUpdateTransaction,
   onDeleteTransaction,
 }) => {
-  const cashflowMonths = useMemo(() => sortMonthYearsDesc([
-    ...new Set([...availableMonths, ...transactions.map((row) => row.monthYear).filter(Boolean)]),
-  ]), [availableMonths, transactions]);
-  const latestMonth = cashflowMonths.find((m) => m === '11/2026') || cashflowMonths[0] || '11/2026';
+  const sourceMonths = useMemo(
+    () => [...availableMonths, ...transactions.map((row) => row.monthYear)],
+    [availableMonths, transactions],
+  );
+  const { selectedMonth, setSelectedMonth, months: cashflowMonths, currentMonth } = useCalendarMonthSelection(sourceMonths);
+  const latestMonth = currentMonth;
 
   const { notify, confirm } = useNotify();
-  const [selectedMonth, setSelectedMonth] = useState<string>(latestMonth);
   const [typeFilter, setTypeFilter] = useState<'all' | 'income' | 'expense'>('all');
   const [categoryFilter, setCategoryFilter] = useState<string>('');
   const [searchQuery, setSearchQuery] = useState<string>('');

@@ -1,8 +1,9 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { DentalOrder, ClinicSummary, ClinicPartner } from '../types/dental';
-import { formatVND, sortMonthYearsDesc, getPreviousMonthYear } from '../utils/financeUtils';
+import { formatVND, getPreviousMonthYear } from '../utils/financeUtils';
 import { normalizeClinicName } from '../utils/debtLedger';
 import { buildClinicPartnerIndex } from '../utils/clinicPartners';
+import { useCalendarMonthSelection } from '../hooks/useCalendarMonthSelection';
 import { Search, ArrowRight, FileDown, Plus, Calendar, Pencil, Trash2, Loader2 } from 'lucide-react';
 
 interface ClinicsViewProps {
@@ -38,18 +39,13 @@ export const ClinicsView: React.FC<ClinicsViewProps> = ({
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState('');
 
-  const availableMonths = useMemo(() => sortMonthYearsDesc(
-    Array.from(new Set(orders.map((order) => order.monthYear).filter(Boolean)))
-  ), [orders]);
-  const latestMonth = availableMonths.find((m) => m === '11/2026') || availableMonths[0] || '11/2026';
-  const prevMonthOfLatest = getPreviousMonthYear(latestMonth);
-  const [selectedMonth, setSelectedMonth] = useState(latestMonth);
-
-  useEffect(() => {
-    if (selectedMonth !== 'ALL' && availableMonths.length > 0 && !availableMonths.includes(selectedMonth)) {
-      setSelectedMonth(latestMonth);
-    }
-  }, [availableMonths, latestMonth, selectedMonth]);
+  const sourceMonths = useMemo(
+    () => orders.map((order) => order.monthYear).filter(Boolean),
+    [orders],
+  );
+  const { selectedMonth, setSelectedMonth, months: availableMonths, currentMonth } = useCalendarMonthSelection(sourceMonths);
+  const latestMonth = currentMonth;
+  const prevMonthOfLatest = getPreviousMonthYear(currentMonth);
 
   useEffect(() => {
     if (formOpen) nameInputRef.current?.focus();

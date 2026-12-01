@@ -7,6 +7,7 @@ import {
 } from '../utils/financeUtils';
 import { calculateDebtRows, DEBT_START_MONTH, debtMonthValue, hasDebtActivityInPeriod } from '../utils/debtLedger';
 import { getCurrentMonthYear } from '../utils/dashboardMetrics';
+import { useCalendarMonthSelection } from '../hooks/useCalendarMonthSelection';
 import { DateTextInput } from './DateTextInput';
 import {
   CreditCard,
@@ -51,24 +52,17 @@ export const DebtManagementView: React.FC<DebtManagementViewProps> = ({
   onDeletePayment,
   onExportStatementPdf,
 }) => {
-  const availableMonths = useMemo(() => {
-    const set = new Set<string>([DEBT_START_MONTH, getCurrentMonthYear()]);
-    clinicDebts.forEach((d) => {
-      if (d.monthYear) set.add(d.monthYear);
-    });
-    orders.forEach((o) => {
-      if (o.monthYear) set.add(o.monthYear);
-    });
-    payments.forEach((payment) => {
-      if (payment.monthYear) set.add(payment.monthYear);
-    });
-    return sortMonthYearsDesc(Array.from(set).filter((month) => {
+  const sourceMonths = useMemo(() => {
+    const values = [DEBT_START_MONTH];
+    clinicDebts.forEach((debt) => { if (debt.monthYear) values.push(debt.monthYear); });
+    orders.forEach((order) => { if (order.monthYear) values.push(order.monthYear); });
+    payments.forEach((payment) => { if (payment.monthYear) values.push(payment.monthYear); });
+    return values.filter((month) => {
       const value = debtMonthValue(month);
       return value !== null && value >= debtMonthValue(DEBT_START_MONTH)!;
-    }));
+    });
   }, [clinicDebts, orders, payments]);
-
-  const [selectedMonth, setSelectedMonth] = useState<string>(() => getCurrentMonthYear());
+  const { selectedMonth, setSelectedMonth, months: availableMonths, currentMonth } = useCalendarMonthSelection(sourceMonths);
   const [searchClinic, setSearchClinic] = useState<string>('');
 
   // Inline row editing state

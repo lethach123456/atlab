@@ -8,9 +8,9 @@ import { useNotify } from './AppNotifications';
 import { getClinicOptions } from '../utils/clinicPartners';
 import { resolveOrderInvoiceExportScope } from '../utils/orderInvoiceExport';
 import { sortDentalOrders, type OrderSortField } from '../utils/orderSort';
+import { useCalendarMonthSelection } from '../hooks/useCalendarMonthSelection';
 import {
   formatVND,
-  sortMonthYearsDesc,
   getPreviousMonthYear,
 } from '../utils/financeUtils';
 import { DateCellEditor } from './DateTextInput';
@@ -130,18 +130,13 @@ export const OrderListView: React.FC<OrderListViewProps> = ({
   const [fillRange, setFillRange] = useState<{ field: EditableField; start: number; end: number } | null>(null);
   const fillDrag = useRef<{ pointerId: number; field: EditableField; source: DentalOrder; start: number; end: number; value: string } | null>(null);
 
-  const availableMonths = useMemo(() => {
-    const set = new Set<string>();
-    orders.forEach((o) => {
-      if (o.monthYear) set.add(o.monthYear);
-    });
-    return sortMonthYearsDesc(Array.from(set));
-  }, [orders]);
-
-  const latestMonth =
-    availableMonths.find((m) => m === '11/2026') || availableMonths[0] || '11/2026';
-  const prevMonthOfLatest = getPreviousMonthYear(latestMonth);
-  const [selectedMonth, setSelectedMonth] = useState<string>(latestMonth);
+  const sourceMonths = useMemo(
+    () => orders.map((order) => order.monthYear).filter(Boolean),
+    [orders],
+  );
+  const { selectedMonth, setSelectedMonth, months: availableMonths, currentMonth } = useCalendarMonthSelection(sourceMonths);
+  const latestMonth = currentMonth;
+  const prevMonthOfLatest = getPreviousMonthYear(currentMonth);
 
   useEffect(() => {
     if (!createdOrder) return;

@@ -7,6 +7,7 @@ import {
   getUnitPriceForMaterial,
   resolveMaterialPricesForClinic,
 } from '../utils/financeUtils';
+import { formatSaigonDate } from '../utils/calendarMonth';
 import { explainOrderAmountSuggestion } from '../utils/orderPriceTransparency';
 import { formatSaveError, formSnapshot, reuseOrCreateStableId } from '../utils/reliableSave';
 import { useNotify } from './AppNotifications';
@@ -217,11 +218,7 @@ if (savedNoticeTimerRef.current) {
       pendingAmountRef.current = 0;
       nextWarranty = `AT${Math.floor(10000 + Math.random() * 90000)}`;
       nextMaterial = materialPrices[0]?.name || 'Full Zirconia';
-      const today = new Date();
-      const dd = String(today.getDate()).padStart(2, '0');
-      const mm = String(today.getMonth() + 1).padStart(2, '0');
-      const yyyy = today.getFullYear();
-      nextOrderDate = `${dd}/${mm}/${yyyy}`;
+      nextOrderDate = formatSaigonDate();
       nextTeeth = initialOrder?.teeth ?? '11-21';
       const parsed = parseTeethNotation(nextTeeth);
       nextToothIds = parsed.toothIds;

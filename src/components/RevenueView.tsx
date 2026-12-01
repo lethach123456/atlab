@@ -1,9 +1,9 @@
 import { MonthFilter } from './MonthFilter';
 import React, { useState, useMemo, useEffect, useRef } from 'react';
+import { useCalendarMonthSelection } from '../hooks/useCalendarMonthSelection';
 import { DentalOrder } from '../types/dental';
 import {
   formatVND,
-  sortMonthYearsDesc,
   getPreviousMonthYear,
 } from '../utils/financeUtils';
 import {
@@ -37,19 +37,16 @@ export const RevenueView: React.FC<RevenueViewProps> = ({
   onExportInvoicePdf,
   onViewWarranty,
 }) => {
-  const availableMonths = useMemo(() => {
-    const set = new Set<string>();
-    orders.forEach((o) => {
-      if (o.monthYear) set.add(o.monthYear);
-    });
-    return sortMonthYearsDesc(Array.from(set));
-  }, [orders]);
-
-  const latestMonth =
-    availableMonths.find((m) => m === '11/2026') || availableMonths[0] || '11/2026';
-  const prevMonthOfLatest = getPreviousMonthYear(latestMonth);
-
-  const [selectedMonth, setSelectedMonth] = useState<string>(initialMonth || latestMonth);
+  const sourceMonths = useMemo(
+    () => orders.map((order) => order.monthYear).filter(Boolean),
+    [orders],
+  );
+  const { selectedMonth, setSelectedMonth, months: availableMonths, currentMonth } = useCalendarMonthSelection(
+    sourceMonths,
+    { initialMonth },
+  );
+  const latestMonth = currentMonth;
+  const prevMonthOfLatest = getPreviousMonthYear(currentMonth);
   const [selectedClinic, setSelectedClinic] = useState<string>(initialClinic || '');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [editingTotalId, setEditingTotalId] = useState<string | null>(null);
@@ -59,13 +56,10 @@ export const RevenueView: React.FC<RevenueViewProps> = ({
   const cancelQuantityBlur = useRef(false);
 
   useEffect(() => {
-    if (initialMonth !== undefined && initialMonth !== '') {
-      setSelectedMonth(initialMonth);
-    }
     if (initialClinic !== undefined) {
       setSelectedClinic(initialClinic);
     }
-  }, [initialMonth, initialClinic]);
+  }, [initialClinic]);
 
   const filteredOrders = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();

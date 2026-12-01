@@ -1,12 +1,12 @@
 import { MonthFilter } from './MonthFilter';
 import React, { useState, useMemo, useLayoutEffect, useRef } from 'react';
-import { buildDailyMetrics, getCurrentMonthYear } from '../utils/dashboardMetrics';
+import { buildDailyMetrics } from '../utils/dashboardMetrics';
+import { useCalendarMonthSelection } from '../hooks/useCalendarMonthSelection';
 import { DashboardShareChart } from './DashboardShareChart';
 import { DentalOrder, CashflowTransaction, DeliveryRecord } from '../types/dental';
 import {
   formatVND,
   formatCompactVND,
-  sortMonthYearsDesc,
   getPreviousMonthYear,
 } from '../utils/financeUtils';
 import {
@@ -56,21 +56,16 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onExportInvoicePdf,
   onNewOrder,
 }) => {
-  const currentMonth = getCurrentMonthYear();
-  const availableMonths = useMemo(() => {
-    const set = new Set<string>([currentMonth]);
-    cashflows.forEach(item => { if (item.monthYear) set.add(item.monthYear); });
-    deliveries.forEach(item => { if (item.monthYear) set.add(item.monthYear); });
-    orders.forEach((o) => {
-      if (o.monthYear) set.add(o.monthYear);
-    });
-    return sortMonthYearsDesc(Array.from(set));
-  }, [orders, cashflows, deliveries, currentMonth]);
-
+  const sourceMonths = useMemo(() => {
+    const values: string[] = [];
+    cashflows.forEach((item) => { if (item.monthYear) values.push(item.monthYear); });
+    deliveries.forEach((item) => { if (item.monthYear) values.push(item.monthYear); });
+    orders.forEach((order) => { if (order.monthYear) values.push(order.monthYear); });
+    return values;
+  }, [orders, cashflows, deliveries]);
+  const { selectedMonth, setSelectedMonth, months: availableMonths, currentMonth } = useCalendarMonthSelection(sourceMonths);
   const latestMonth = currentMonth;
-  const prevMonthOfLatest = getPreviousMonthYear(latestMonth);
-
-  const [selectedMonth, setSelectedMonth] = useState<string>(latestMonth);
+  const prevMonthOfLatest = getPreviousMonthYear(currentMonth);
   const [selectedClinicLens, setSelectedClinicLens] = useState<string>('');
   const [chartMetric, setChartMetric] = useState<'revenue' | 'teeth' | 'orders'>(
     'teeth'

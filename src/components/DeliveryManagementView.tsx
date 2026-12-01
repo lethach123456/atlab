@@ -1,7 +1,8 @@
 import { MonthFilter } from './MonthFilter';
 import React, { useState, useMemo, useRef } from 'react';
 import { DeliveryRecord, DentalOrder } from '../types/dental';
-import { formatVND, extractMonthYear, sortMonthYearsDesc } from '../utils/financeUtils';
+import { formatVND, extractMonthYear } from '../utils/financeUtils';
+import { useCalendarMonthSelection } from '../hooks/useCalendarMonthSelection';
 import { DateCellEditor, DateTextInput } from './DateTextInput';
 import { normalizeDdMmYyyy } from '../utils/dateOnly';
 import { sortDeliveriesByRecentlyAdded } from '../utils/deliveryRecency';
@@ -60,10 +61,15 @@ export const DeliveryManagementView: React.FC<DeliveryManagementViewProps> = ({
   partnerClinics,
   onDeleteDelivery,
 }) => {
-  const latestMonth =
-    availableMonths.find((m) => m === '11/2026') || availableMonths[0] || '11/2026';
-
-  const [selectedMonth, setSelectedMonth] = useState<string>(initialMonth || latestMonth);
+  const sourceMonths = useMemo(
+    () => [...availableMonths, ...deliveries.map((row) => row.monthYear), initialMonth],
+    [availableMonths, deliveries, initialMonth],
+  );
+  const { selectedMonth, setSelectedMonth, months: deliveryMonths, currentMonth } = useCalendarMonthSelection(
+    sourceMonths,
+    { initialMonth },
+  );
+  const latestMonth = currentMonth;
   const [selectedClinic, setSelectedClinic] = useState<string>('');
   const [selectedCourier, setSelectedCourier] = useState<string>('');
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -88,9 +94,6 @@ export const DeliveryManagementView: React.FC<DeliveryManagementViewProps> = ({
   const [formPayer, setFormPayer] = useState<'lab' | 'clinic'>('lab');
   const [formNotes, setFormNotes] = useState('');
 
-  const deliveryMonths = useMemo(() => sortMonthYearsDesc(Array.from(new Set([
-    '11/2026', '10/2026', ...(initialMonth ? [initialMonth] : []), ...availableMonths, ...deliveries.map(({ monthYear }) => monthYear).filter(Boolean),
-  ]))), [availableMonths, deliveries, initialMonth]);
 
   const courierOptions = useMemo(() => Array.from(new Set([
     ...COURIER_OPTIONS, ...deliveries.map(({ courierName }) => courierName).filter(Boolean),

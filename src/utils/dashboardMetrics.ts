@@ -15,9 +15,7 @@ export interface ShareSegment {
   percent: number;
 }
 
-export function getCurrentMonthYear(date = new Date()): string {
-  return `${String(date.getMonth() + 1).padStart(2, '0')}/${date.getFullYear()}`;
-}
+export { getCurrentMonthYear } from './calendarMonth';
 
 function parseMonthYear(value: string): { month: number; year: number } | null {
   const match = /^(\d{1,2})\/(\d{4})$/.exec(value.trim());

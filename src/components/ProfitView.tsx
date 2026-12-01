@@ -3,9 +3,9 @@ import { Calendar, Check, Download, LoaderCircle, Pencil, Plus, Trash2, X } from
 import type { CashflowTransaction, LabProfileConfig } from '../types/dental';
 import { MonthFilter } from './MonthFilter';
 import { ProfitPdfPreviewModal } from './ProfitPdfPreviewModal';
-import { getCurrentMonthYear } from '../utils/dashboardMetrics';
+import { useCalendarMonthSelection } from '../hooks/useCalendarMonthSelection';
 import { debtMonthValue } from '../utils/debtLedger';
-import { formatVND, sortMonthYearsDesc } from '../utils/financeUtils';
+import { formatVND } from '../utils/financeUtils';
 import { calculateMonthlyProfit, isManualProfitExpense, paymentCollectedMonthYear, type MonthlyProfitReport, type ProfitExpenseKind, type ProfitSources } from '../utils/profit';
 
 interface ProfitViewProps {
@@ -38,8 +38,6 @@ const muted = 'text-xs leading-relaxed text-slate-600 dark:text-slate-300';
 const money = (value: number) => <span className="whitespace-nowrap font-mono tabular-nums">{formatVND(value)}</span>;
 
 export function ProfitView({ sources, loading, loadError, onOpenDelivery, onAddExpense, onDeleteExtra, onUpdateFixedExpense, onUpdateExpense, labProfile }: ProfitViewProps) {
-  const currentMonth = getCurrentMonthYear();
-  const [month, setMonth] = useState(currentMonth);
   const [table, setTable] = useState<TableId>('summary');
   const [preview, setPreview] = useState<{ monthYear: string; report: MonthlyProfitReport; labProfile: LabProfileConfig } | null>(null);
   const exporting = preview !== null;
@@ -53,20 +51,20 @@ export function ProfitView({ sources, loading, loadError, onOpenDelivery, onAddE
     });
   }, []);
   const { orders, cashflows, deliveries, payrolls, clinicDebts, discountRates, users, commissions, fixedExpenses, debtPayments } = sources;
-  const months = useMemo(() => {
-    const values = new Set([currentMonth]);
+  const sourceMonths = useMemo(() => {
+    const values: string[] = [];
     for (const rows of [orders, cashflows, deliveries, payrolls, clinicDebts, fixedExpenses ?? []]) {
       for (const row of rows) {
-        if (debtMonthValue(row.monthYear) !== null) values.add(row.monthYear);
+        if (debtMonthValue(row.monthYear) !== null) values.push(row.monthYear);
       }
     }
     for (const payment of debtPayments ?? []) {
       const collectedMonth = paymentCollectedMonthYear(payment);
-      if (collectedMonth) values.add(collectedMonth);
+      if (collectedMonth) values.push(collectedMonth);
     }
-    return sortMonthYearsDesc([...values]);
-  }, [currentMonth, orders, cashflows, deliveries, payrolls, clinicDebts, fixedExpenses, debtPayments]);
-  const selectedMonth = months.includes(month) ? month : currentMonth;
+    return values;
+  }, [orders, cashflows, deliveries, payrolls, clinicDebts, fixedExpenses, debtPayments]);
+  const { selectedMonth, setSelectedMonth: setMonth, months, currentMonth } = useCalendarMonthSelection(sourceMonths);
   const report = useMemo(
     () => calculateMonthlyProfit(selectedMonth, { orders, cashflows, deliveries, payrolls, clinicDebts, discountRates, users, commissions, fixedExpenses, debtPayments }),
     [selectedMonth, orders, cashflows, deliveries, payrolls, clinicDebts, discountRates, users, commissions, fixedExpenses, debtPayments]

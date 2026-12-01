@@ -39,6 +39,7 @@ import {
 } from './utils/financeUtils';
 import { calculateDebtRows, normalizeClinicName, DEBT_START_MONTH, debtMonthValue } from './utils/debtLedger';
 import { sortDentalOrders } from './utils/orderSort';
+import { collectMonthYears } from './utils/calendarMonth';
 import { buildClinicPartnerIndex, createClinicNameResolver, getClinicOptions, prepareClinicPartnerChange } from './utils/clinicPartners';
 import { Header, NavTab } from './components/Header';
 import { DashboardView } from './components/DashboardView';
@@ -417,13 +418,10 @@ function Workspace({ profile }: { profile: UserProfile }) {
     });
   }, [ownerId, profile.role]);
 
-  const availableMonths = useMemo(() => {
-    const set = new Set<string>();
-    orders.forEach((o) => {
-      if (o.monthYear) set.add(o.monthYear);
-    });
-    return sortMonthYearsDesc(Array.from(set));
-  }, [orders]);
+  const availableMonths = useMemo(
+    () => collectMonthYears(orders.map((order) => order.monthYear)),
+    [orders],
+  );
 
   const persistClinicPartner = async (originalName: string | null, input: ClinicPartner, archived = false) => {
     if (isReadOnly) throw new Error('Tài khoản chỉ có quyền xem.');

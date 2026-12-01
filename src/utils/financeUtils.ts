@@ -9,6 +9,7 @@ import {
   LabProfileConfig,
 } from '../types/dental';
 import { normalizeClinicName } from './debtLedger';
+import { getCurrentMonthYear } from './calendarMonth';
 
 export const DEFAULT_LAB_PROFILE: LabProfileConfig = {
   labName: 'AT DENTAL LABORATORY',
@@ -599,7 +600,7 @@ export function applyCatalogPricesToOrderData<T extends {
  * Extracts MM/YYYY from DD/MM/YYYY
  */
 export function extractMonthYear(dateStr: string): string {
-  if (!dateStr) return '11/2026';
+  if (!dateStr) return getCurrentMonthYear();
   const parts = dateStr.trim().split(/[\/-]/);
   if (parts.length >= 3) {
     const mm = parts[1].trim().padStart(2, '0');
@@ -611,7 +612,7 @@ export function extractMonthYear(dateStr: string): string {
       return `${String(mNum).padStart(2, '0')}/${yNum}`;
     }
   }
-  return '11/2026';
+  return getCurrentMonthYear();
 }
 
 /**

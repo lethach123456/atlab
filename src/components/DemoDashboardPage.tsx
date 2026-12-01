@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import {
   ArrowDownRight,
   ArrowUpRight,
@@ -15,7 +15,8 @@ import {
   Wallet,
 } from 'lucide-react';
 import { DemoDailyRevenueChart, DemoMonthlyRevenueChart } from './DemoDashboardCharts';
-import { buildDailyMetrics, getCurrentMonthYear } from '../utils/dashboardMetrics';
+import { buildDailyMetrics } from '../utils/dashboardMetrics';
+import { useCalendarMonthSelection } from '../hooks/useCalendarMonthSelection';
 import { buildDemoDashboardModel, type DemoDashboardKpi, type MetricDelta } from '../utils/demoDashboard';
 import { formatCompactVND, formatVND } from '../utils/financeUtils';
 import { displayMaterialName } from '../utils/materialDisplayName';
@@ -95,10 +96,13 @@ function KpiCard({ kpi, hidden }: { kpi: DemoDashboardKpi; hidden?: boolean }) {
 export function DemoDashboardPage({
   sources, isAdmin, isDark, userName, onToggleTheme, onSignOut,
 }: DemoDashboardPageProps) {
-  const [selectedMonth, setSelectedMonth] = useState(() => getCurrentMonthYear());
+  const sourceMonths = useMemo(
+    () => sources.orders.map((order) => order.monthYear),
+    [sources.orders],
+  );
+  const { selectedMonth, setSelectedMonth, months } = useCalendarMonthSelection(sourceMonths);
   const model = useMemo(() => buildDemoDashboardModel(selectedMonth, sources), [selectedMonth, sources]);
   const daily = useMemo(() => buildDailyMetrics(sources.orders, selectedMonth), [sources.orders, selectedMonth]);
-  const months = model.months.includes(selectedMonth) ? model.months : [selectedMonth, ...model.months];
   const maxClinic = Math.max(...model.topClinics.map((row) => row.grossRevenue), 1);
 
   return (

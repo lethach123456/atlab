@@ -12,9 +12,9 @@ import type {
 } from '../types/payroll';
 import {
   formatVND,
-  sortMonthYearsDesc,
   getPreviousMonthYear,
 } from '../utils/financeUtils';
+import { useCalendarMonthSelection } from '../hooks/useCalendarMonthSelection';
 import {
   Calendar,
   Plus,
@@ -77,25 +77,13 @@ export const PayrollView: React.FC<PayrollViewProps> = ({
   onSave,
   onDelete,
 }) => {
-  const allMonths = useMemo(() => {
-    const set = new Set<string>([
-      '12/2026',
-      '11/2026',
-      '10/2026',
-      '09/2026',
-      ...availableMonths,
-    ]);
-    records.forEach((r) => {
-      if (r.monthYear) set.add(r.monthYear);
-    });
-    return sortMonthYearsDesc(Array.from(set));
-  }, [availableMonths, records]);
-
-  const latestMonth =
-    allMonths.find((m) => m === '11/2026') || allMonths[0] || '11/2026';
-  const prevMonthOfLatest = getPreviousMonthYear(latestMonth);
-
-  const [selectedMonth, setSelectedMonth] = useState<string>(latestMonth);
+  const sourceMonths = useMemo(
+    () => [...availableMonths, ...records.map((record) => record.monthYear)],
+    [availableMonths, records],
+  );
+  const { selectedMonth, setSelectedMonth, months: allMonths, currentMonth } = useCalendarMonthSelection(sourceMonths);
+  const latestMonth = currentMonth;
+  const prevMonthOfLatest = getPreviousMonthYear(currentMonth);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [sourceFilter, setSourceFilter] = useState<'all' | 'sale' | 'custom'>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'unpaid' | 'paid'>('all');
